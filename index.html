@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krishna Kiryana Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2e7d32; --accent: #ff6f00; --bg: #f0f2f5; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--bg); padding-bottom: 100px; }
+        
+        header { background: var(--primary); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .pincode-tag { background: var(--accent); color: white; font-size: 0.75rem; padding: 4px 8px; border-radius: 4px; margin-left: 5px; }
+        
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        
+        .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; border: 1px solid #e0e0e0; }
+        .img-box { height: 150px; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 10px; background: #fff; }
+        .img-box img { width: 100%; height: 100%; object-fit: contain; }
+        
+        .details { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; }
+        .p-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 5px; }
+        .p-qty { font-size: 0.8rem; color: #777; margin-bottom: 10px; }
+        .action { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+        .price { color: var(--primary); font-weight: 700; font-size: 1.1rem; }
+        
+        .add-btn { background: #e8f5e9; color: var(--primary); border: 1px solid var(--primary); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; }
+        .add-btn:active { background: var(--primary); color: white; }
+
+        /* CART BAR */
+        .cart-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(150%); width: 90%; max-width: 450px; background: #1f2937; color: white; border-radius: 12px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; transition: 0.3s; z-index: 999; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .cart-bar.active { transform: translateX(-50%) translateY(0); }
+        .checkout-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+        /* MODAL */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; display: none; justify-content: center; align-items: flex-end; }
+        .modal.open { display: flex; }
+        .modal-box { background: white; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 25px; animation: slideUp 0.3s; }
+        @keyframes slideUp { from {transform: translateY(100%);} to {transform: translateY(0);} }
+        
+        .form-input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-top: 5px; margin-bottom: 15px; outline: none; font-size: 1rem; }
+        .confirm-btn { background: var(--primary); color: white; width: 100%; padding: 15px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div><b style="font-size:1.2rem">Krishna Kiryana</b> <span class="pincode-tag">131101</span></div>
+        <a href="https://wa.me/918571809595" style="color:white; font-size:0.8rem; text-decoration:none;">Help? 📞</a>
+    </header>
+
+    <div class="container" id="main-list"></div>
+
+    <div class="cart-bar" id="cart-bar">
+        <div>Total: <b>₹<span id="total-val">0</span></b></div>
+        <button class="checkout-btn" onclick="showForm()">Order Now</button>
+    </div>
+
+    <div class="modal" id="form-modal">
+        <div class="modal-box">
+            <h3 style="margin-bottom:15px">Delivery Details (COD Only)</h3>
+            
+            <label>Aapka Naam</label>
+            <input type="text" id="inp_name" class="form-input" placeholder="Rahul Kumar">
+            
+            <label>Mobile Number</label>
+            <input type="tel" id="inp_phone" class="form-input" placeholder="98XXXXXXXX">
+            
+            <label>Pincode (Sirf 131101)</label>
+            <input type="number" id="inp_pin" class="form-input" placeholder="131101">
+            
+            <label>Pura Address</label>
+            <textarea id="inp_addr" class="form-input" rows="3" placeholder="Makan No, Gali, Area..."></textarea>
+            
+            <button class="confirm-btn" onclick="submitOrder()">Confirm & WhatsApp</button>
+            <button onclick="hideForm()" style="width:100%; background:none; border:none; margin-top:15px; color:red; cursor:pointer">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // DATA
+        const products = [
+            { id: 1, name: "Aashirvaad Atta", qty: "5kg", price: 245, img: "https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=300" },
+            { id: 2, name: "Aashirvaad Atta", qty: "10kg", price: 490, img: "https://images.unsplash.com/photo-1627485937980-221c88ac04f9?w=300" },
+            { id: 3, name: "Fortune Oil", qty: "1L", price: 155, img: "https://images.unsplash.com/photo-1474979266404-7caddbed646e?w=300" },
+            { id: 4, name: "Basmati Rice", qty: "1kg", price: 95, img: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300" },
+            { id: 5, name: "Tata Salt", qty: "1kg", price: 28, img: "https://images.unsplash.com/photo-1626139576127-450a1b67098b?w=300" },
+            { id: 6, name: "Sugar (Cheeni)", qty: "1kg", price: 45, img: "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=300" },
+            { id: 7, name: "Toor Dal", qty: "1kg", price: 160, img: "https://plus.unsplash.com/premium_photo-1675237625616-83a302cc3c04?w=300" },
+            { id: 8, name: "Tata Tea", qty: "250g", price: 120, img: "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=300" },
+            { id: 9, name: "Maggi Noodles", qty: "4 Pack", price: 56, img: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=300" },
+            { id: 10, name: "Parle-G", qty: "Pack", price: 10, img: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=300" },
+            { id: 11, name: "Surf Excel", qty: "1kg", price: 145, img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=300" },
+            { id: 12, name: "Dettol Soap", qty: "4 Pack", price: 180, img: "https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=300" }
+        ];
+
+        let cart = {};
+
+        // RENDER PRODUCTS
+        const list = document.getElementById('main-list');
+        products.forEach(p => {
+            const el = document.createElement('div');
+            el.className = 'card';
+            el.innerHTML = `
+                <div class="img-box"><img src="${p.img}" alt="${p.name}"></div>
+                <div class="details">
+                    <div class="p-name">${p.name}</div>
+                    <div class="p-qty">${p.qty}</div>
+                    <div class="action">
+                        <div class="price">₹${p.price}</div>
+                        <button class="add-btn" onclick="add(${p.id})">ADD +</button>
+                    </div>
+                </div>`;
+            list.appendChild(el);
+        });
+
+        // CART LOGIC
+        function add(id) {
+            cart[id] = (cart[id] || 0) + 1;
+            updateUI();
+        }
+
+        function updateUI() {
+            let total = 0;
+            let count = 0;
+            for(let id in cart) {
+                let item = products.find(p => p.id == id);
+                total += item.price * cart[id];
+                count += cart[id];
+            }
+            document.getElementById('total-val').innerText = total;
+            
+            const bar = document.getElementById('cart-bar');
+            if(count > 0) bar.classList.add('active');
+            else bar.classList.remove('active');
+        }
+
+        // FORM LOGIC
+        function showForm() { document.getElementById('form-modal').classList.add('open'); }
+        function hideForm() { document.getElementById('form-modal').classList.remove('open'); }
+
+        function submitOrder() {
+            // Updated IDs to verify uniqueness
+            const name = document.getElementById('inp_name').value.trim();
+            const phone = document.getElementById('inp_phone').value.trim();
+            const pin = document.getElementById('inp_pin').value.trim();
+            const addr = document.getElementById('inp_addr').value.trim();
+
+            if(!name || !phone || !pin || !addr) {
+                alert("Please saari details bharein (Name, Phone, Pin, Address).");
+                return;
+            }
+
+            if(pin !== "131101") {
+                alert("Delivery sirf 131101 area mein available hai.");
+                return;
+            }
+
+            // Create Message
+            let msg = `*NEW ORDER - Krishna Kiryana*%0A%0A`;
+            msg += `👤 Name: ${name}%0A📞 Phone: ${phone}%0A📮 Pin: ${pin}%0A📍 Addr: ${addr}%0A%0A*ORDER LIST:*%0A`;
+            
+            let total = 0;
+            for(let id in cart) {
+                let item = products.find(p => p.id == id);
+                let t = item.price * cart[id];
+                total += t;
+                msg += `▪ ${item.name} (${item.qty}) x ${cart[id]} = ₹${t}%0A`;
+            }
+            
+            msg += `%0A*TOTAL BILL: ₹${total}* (COD)`;
+
+            window.open(`https://wa.me/918571809595?text=${msg}`, '_blank');
+        }
+    </script>
+</body>
+</html>
